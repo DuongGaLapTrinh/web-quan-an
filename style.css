@@ -11,15 +11,6 @@
 /* ================= Màu, chữ, nền chung ================= */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #141011);
-  --ink: light-dark(#1d1716, #f3ecea);
-  --mut: light-dark(#6b5f5c, #b4a7a3);
-  --red: light-dark(#b8141f, #d9343e);
-  --redbg: light-dark(#a3121c, #5e0b11);
-  --yolk: light-dark(#f5b301, #f5b301);
-  --panel: light-dark(#f7f3f2, #1f1819);
-  --line: light-dark(#e4dcda, #3a3031);
-  --ok: light-dark(#1f7a4a, #59c48a);
   /* Lề an toàn cho tai thỏ, góc bo màn hình iPhone/Android */
   --sl: env(safe-area-inset-left, 0px);
   --sr: env(safe-area-inset-right, 0px);
@@ -27,11 +18,70 @@
   --sb: env(safe-area-inset-bottom, 0px);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-:root[data-theme='light'] {
-  color-scheme: light;
+/* Màu nền sáng (mặc định). Khai báo riêng từng chế độ để chạy được cả trên iPhone, Android đời cũ */
+:root {
+  --bg: #ffffff;
+  --ink: #1d1716;
+  --mut: #6b5f5c;
+  --red: #b8141f;
+  --redbg: #a3121c;
+  --yolk: #f5b301;
+  --panel: #f7f3f2;
+  --line: #e4dcda;
+  --ok: #1f7a4a;
+  --goodbg: #e6f4ec;
+  --grid: #e7e1df;
+  --zone: #ecdfdc;
+  --xlhead: #f0ebe9;
+  --pink: #fbe1e2;
+  --badbg: #fdeaea;
+  --sheet: #fff;
+  --enter: #fff3cc;
+}
+/* Màu nền tối: theo cài đặt của máy, hoặc khi trang được đặt data-theme="dark" */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #141011;
+    --ink: #f3ecea;
+    --mut: #b4a7a3;
+    --red: #d9343e;
+    --redbg: #5e0b11;
+    --yolk: #f5b301;
+    --panel: #1f1819;
+    --line: #3a3031;
+    --ok: #59c48a;
+    --goodbg: #13281d;
+    --grid: #332a2b;
+    --zone: #2d2324;
+    --xlhead: #2a2122;
+    --pink: #3a1517;
+    --badbg: #3a1517;
+    --sheet: #1a1415;
+    --enter: #3b3112;
+  }
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --bg: #141011;
+  --ink: #f3ecea;
+  --mut: #b4a7a3;
+  --red: #d9343e;
+  --redbg: #5e0b11;
+  --yolk: #f5b301;
+  --panel: #1f1819;
+  --line: #3a3031;
+  --ok: #59c48a;
+  --goodbg: #13281d;
+  --grid: #332a2b;
+  --zone: #2d2324;
+  --xlhead: #2a2122;
+  --pink: #3a1517;
+  --badbg: #3a1517;
+  --sheet: #1a1415;
+  --enter: #3b3112;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;
@@ -59,6 +109,7 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
+  overflow-x: hidden;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -173,7 +224,7 @@ summary:focus-visible,
 .msg {
   padding: 14px 16px;
   border-radius: 12px;
-  background: light-dark(#fdeaea, #3a1517);
+  background: var(--badbg);
   border-left: 4px solid var(--red);
 }
 @media (max-width: 600px) {
@@ -413,7 +464,7 @@ body.first .mtr .tk i {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: light-dark(#ecdfdc, #2d2324);
+  background: var(--zone);
   border-radius: 6px;
 }
 .trk .fl {
@@ -466,7 +517,7 @@ body.first .mtr .tk i {
   background: var(--yolk);
 }
 .leg .lg-zone {
-  background: light-dark(#ecdfdc, #2d2324);
+  background: var(--zone);
 }
 .mtr {
   display: grid;
@@ -657,10 +708,10 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   transition: background-color 0.3s;
 }
 .tb .ent {
-  background: light-dark(#fff3cc, #3b3112);
+  background: var(--enter);
 }
 .tb .lv td {
-  background: light-dark(#fbe1e2, #3a1517);
+  background: var(--pink);
 }
 .tb td.pv {
   background: var(--red);
@@ -703,7 +754,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
     z-index: 1;
   }
   .tb .lv td:first-child {
-    background: light-dark(#fbe1e2, #3a1517);
+    background: var(--pink);
   }
 }
 
@@ -777,10 +828,10 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   letter-spacing: -0.02em;
 }
 .score.bad {
-  background: light-dark(#fdeaea, #3a1517);
+  background: var(--badbg);
 }
 .score.good {
-  background: light-dark(#e6f4ec, #13281d);
+  background: var(--goodbg);
 }
 .chk td {
   font-size: 14px;
@@ -954,7 +1005,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   overflow: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  background: light-dark(#fff, #1a1415);
+  background: var(--sheet);
 }
 .xl-wait {
   padding: 20px;
@@ -969,8 +1020,8 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
 }
 .xl-t th,
 .xl-t td {
-  border-right: 1px solid light-dark(#e7e1df, #332a2b);
-  border-bottom: 1px solid light-dark(#e7e1df, #332a2b);
+  border-right: 1px solid var(--grid);
+  border-bottom: 1px solid var(--grid);
   padding: 4px 6px;
   height: 26px;
   overflow: hidden;
@@ -982,7 +1033,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: light-dark(#f0ebe9, #2a2122);
+  background: var(--xlhead);
   color: var(--mut);
   text-align: center;
   font-weight: 500;
@@ -994,7 +1045,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   position: sticky;
   left: 0;
   z-index: 1;
-  background: light-dark(#f0ebe9, #2a2122);
+  background: var(--xlhead);
   color: var(--mut);
   text-align: center;
   font-weight: 500;
@@ -1023,7 +1074,7 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   white-space: normal;
 }
 .xl-t td.tt {
-  background: light-dark(#fbe1e2, #3a1517);
+  background: var(--pink);
 }
 .xl-t td.sel {
   outline: 2px solid #1f7a4a;
@@ -1106,4 +1157,17 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   .kpis div:not(:first-child) b {
     font-size: 19px;
   }
+}
+
+/* Ô nhập sai ở tab Kế hoạch */
+.fg input[aria-invalid='true'] {
+  border-color: var(--red);
+  background: var(--badbg);
+}
+.msg.warn {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.msg.warn[hidden] {
+  display: none;
 }
