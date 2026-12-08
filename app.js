@@ -423,35 +423,106 @@
     gas: GAS0,
   });
   let S4 = P0();
-  const inp = (id, lab, step) =>
-    `<div><label for="${id}">${lab}</label><input id="${id}" type="number" inputmode="decimal" min="0" step="${step}"></div>`;
+  // Ô nhập dạng chữ để tự đọc số kiểu Việt Nam:
+  // - Ô tiền, số khách: bỏ qua dấu chấm/phẩy/khoảng trắng ngăn cách hàng nghìn (2.600.000 → 2600000).
+  // - Ô thịt bò (kg): nhận cả dấu phẩy và dấu chấm thập phân (4,5 hay 4.5 đều là 4,5 kg).
+  // Ô nhập sai hoặc để trống được tô đỏ, kết quả giữ theo giá trị hợp lệ gần nhất.
+  const DEC = new Set(['p_bo']);
+  const inp = (id, lab) =>
+    `<div><label for="${id}">${lab}</label><input id="${id}" type="text" inputmode="${DEC.has(id) ? 'decimal' : 'numeric'}" autocomplete="off" spellcheck="false"></div>`;
   $('pMain').innerHTML =
-    inp('p_D', 'Số khách dự kiến', 1) +
-    inp('p_bo', 'Thịt bò mua được tối đa (kg)', 0.1) +
-    inp('p_B', 'Tiền nhập hàng tối đa (đ)', 50000);
-  $('pSell').innerHTML = MON.map((m, i) => inp('p_g' + i, m, 1000)).join('');
+    inp('p_D', 'Số khách dự kiến') +
+    inp('p_bo', 'Thịt bò mua được tối đa (kg)') +
+    inp('p_B', 'Tiền nhập hàng tối đa (đ)');
+  $('pSell').innerHTML = MON.map((m, i) => inp('p_g' + i, m)).join('');
   $('pBuy').innerHTML =
-    NL.map((r) => inp('p_n' + r[0], `${r[1]} (đ/${r[2]})`, 500)).join('') +
-    inp('p_gas', 'Gas (đ/kg)', 500);
+    NL.map((r) => inp('p_n' + r[0], `${r[1]} (đ/${r[2]})`)).join('') +
+    inp('p_gas', 'Gas (đ/kg)');
+  function parseNum(text, dec) {
+    let t = String(text)
+      .trim()
+      .replace(/[\s\u00a0]/g, '');
+    if (!t) return NaN;
+    if (dec) {
+      t = t.replace(',', '.');
+      if (!/^\d+(\.\d+)?$|^\.\d+$/.test(t)) return NaN;
+    } else {
+      if (!/^\d{1,3}([.,]\d{3})*$|^\d+$/.test(t)) return NaN;
+      t = t.replace(/[.,]/g, '');
+    }
+    return Number(t);
+  }
+  // Đọc và ghi giá trị của từng ô vào trạng thái S4
+  const FIELD = (id) =>
+    id === 'p_D'
+      ? ['D']
+      : id === 'p_bo'
+        ? ['boMax']
+        : id === 'p_B'
+          ? ['B']
+          : id === 'p_gas'
+            ? ['gas']
+            : id.startsWith('p_g')
+              ? ['gia', +id.slice(3)]
+              : ['prices', id.slice(3)];
+  const getV = (id) => {
+    const [a, b] = FIELD(id);
+    return b === undefined ? S4[a] : S4[a][b];
+  };
+  const setV = (id, v) => {
+    const [a, b] = FIELD(id);
+    if (b === undefined) S4[a] = v;
+    else S4[a][b] = v;
+  };
+  const show = (id) => {
+    const v = getV(id);
+    return DEC.has(id) ? nf(v, 2) : nf(v);
+  };
+  const allIds = () => [...$('pForm').querySelectorAll('input')].map((i) => i.id);
   function fill4() {
-    $('p_D').value = S4.D;
-    $('p_bo').value = S4.boMax;
-    $('p_B').value = S4.B;
-    S4.gia.forEach((g, i) => ($('p_g' + i).value = g));
-    NL.forEach((r) => ($('p_n' + r[0]).value = S4.prices[r[0]]));
-    $('p_gas').value = S4.gas;
+    allIds().forEach((id) => {
+      $(id).value = show(id);
+      $(id).removeAttribute('aria-invalid');
+    });
+    warn4();
+  }
+  function warn4() {
+    const bad = [...$('pForm').querySelectorAll('input[aria-invalid="true"]')].map(
+      (i) => i.previousElementSibling.textContent
+    );
+    const w = $('pWarn');
+    w.hidden = !bad.length;
+    w.textContent = bad.length
+      ? `Ô chưa hợp lệ: ${bad.join(', ')}. Hãy nhập số, ví dụ 2.600.000 hoặc 4,5. Khi rời ô, giá trị sẽ trở về số trước khi sửa.`
+      : '';
   }
   $('pForm').addEventListener('input', (e) => {
     const id = e.target.id,
-      v = +e.target.value;
-    if (e.target.value === '' || !isFinite(v) || v < 0) return;
-    if (id === 'p_D') S4.D = v;
-    else if (id === 'p_bo') S4.boMax = v;
-    else if (id === 'p_B') S4.B = v;
-    else if (id === 'p_gas') S4.gas = v;
-    else if (id.startsWith('p_g')) S4.gia[+id.slice(3)] = v;
-    else if (id.startsWith('p_n')) S4.prices[id.slice(3)] = v;
-    render4();
+      v = parseNum(e.target.value, DEC.has(id));
+    const ok = isFinite(v) && v >= 0 && (id !== 'p_D' || Number.isInteger(v));
+    if (!ok) e.target.setAttribute('aria-invalid', 'true');
+    else {
+      e.target.removeAttribute('aria-invalid');
+      setV(id, v);
+      render4();
+    }
+    warn4();
+  });
+  // Vào ô: nhớ giá trị đang dùng, để trả lại nếu rời ô khi số nhập vẫn sai
+  let before = null;
+  $('pForm').addEventListener('focusin', (e) => {
+    if (e.target.tagName === 'INPUT') before = getV(e.target.id);
+  });
+  // Rời khỏi ô: hiện lại số theo kiểu Việt Nam (2.600.000; 4,5); ô sai thì trả về giá trị trước khi sửa
+  $('pForm').addEventListener('focusout', (e) => {
+    if (e.target.tagName !== 'INPUT') return;
+    if (e.target.getAttribute('aria-invalid') === 'true' && before !== null) {
+      setV(e.target.id, before);
+      render4();
+    }
+    e.target.value = show(e.target.id);
+    e.target.removeAttribute('aria-invalid');
+    warn4();
   });
   $('pReset').onclick = () => {
     S4 = P0();
