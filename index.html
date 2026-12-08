@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Tối ưu quán ăn sinh viên</title>
+    <meta
+      name="claude:search"
+      content="Công cụ web minh họa mô hình quy hoạch tuyến tính cho một quán ăn sinh viên bán 6 món cơm rang, bún bò, mì xào. Người dùng kéo thanh trượt giá bán, số khách, lượng thịt bò để thấy số suất tối ưu và tiền lãi thay đổi ngay, xem phương pháp đơn hình từng bước, tự thử lập phương án, lập kế hoạch nấu, đi chợ và xem trước, tải file Excel kế hoạch. Giao diện đỏ ớt và vàng lòng đỏ trứng, dạng bảng thực đơn có các tab, chạy tốt trên điện thoại."
+    />
+    <meta name="theme-color" content="#a3121c" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#5e0b11" media="(prefers-color-scheme: dark)" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="band top">
+      <div class="wrap">
+        <h1>Mỗi món nên nấu bao nhiêu suất?</h1>
+        <p>
+          Mô hình quy hoạch tuyến tính cho một quán ăn sinh viên bán 6 món, giải ngay
+          trong trình duyệt. Đề tài học phần Tối ưu hóa (MAT2407).
+        </p>
+      </div>
+    </header>
+
+    <!-- Thanh tab dính ở đầu màn hình khi cuộn -->
+    <div class="tabbar">
+      <div class="wrap">
+        <nav class="tabs" aria-label="Các phần">
+          <a href="#mo-phong">Mô phỏng</a>
+          <a href="#don-hinh">Đơn hình từng bước</a>
+          <a href="#thu-thach">Thử thách</a>
+          <a href="#ke-hoach">Kế hoạch hôm nay</a>
+        </nav>
+      </div>
+    </div>
+
+    <main>
+      <!-- ============ TAB 1: MÔ PHỎNG ============ -->
+      <section id="tab-mo-phong" class="tab band">
+        <div class="wrap">
+          <div class="sim">
+            <div class="res" aria-live="polite">
+              <div class="kpis">
+                <div><span>Tổng tiền lãi trong ngày (Z*)</span><b id="kZ">–</b></div>
+                <div><span>Lãi thực (Z* − F)</span><b id="kP">–</b></div>
+                <div><span>Số suất hòa vốn</span><b id="kH">–</b></div>
+              </div>
+              <h3>Số suất tối ưu của từng món</h3>
+              <div id="bars"></div>
+              <div class="leg">
+                <span><i class="lg-fill"></i>số suất nên làm</span>
+                <span><i class="lg-cap"></i>đã bán hết nhu cầu</span>
+                <span><i class="lg-zone"></i>khoảng từ 8 suất đến nhu cầu tối đa</span>
+              </div>
+              <h3>Nguồn lực đã dùng</h3>
+              <div id="meters"></div>
+            </div>
+            <form class="ctrl" id="ctrl" onsubmit="return false">
+              <h3>Thử thay đổi</h3>
+              <div class="pre" id="pre"></div>
+              <div id="rgs"></div>
+              <h3>Giá bán (đồng/suất)</h3>
+              <div id="rgp"></div>
+            </form>
+          </div>
+          <h3>Khoảng giá bán giữ nguyên số suất tối ưu</h3>
+          <p class="note">
+            Đổi giá một món, giữ nguyên các số khác: nếu giá mới vẫn nằm trong khoảng này
+            thì số suất tối ưu của cả 6 món không đổi. Mô hình coi nhu cầu không đổi khi
+            giá thay đổi, nên đây chưa phải giá tốt nhất.
+          </p>
+          <div class="scroll"><table id="ranges"></table></div>
+          <p class="note">
+            Số liệu là giả định có căn cứ theo mặt bằng giá Hà Nội, giống file Gurobi và
+            slide. Kịch bản cơ sở cho Z* = 1.344.330 đ, khớp kết quả Gurobi.
+          </p>
+        </div>
+        <div class="mini" id="mini"><span>Tổng lãi</span><span id="miniZ">–</span></div>
+      </section>
+
+      <!-- ============ TAB 2: ĐƠN HÌNH TỪNG BƯỚC ============ -->
+      <section id="tab-don-hinh" class="tab band" hidden>
+        <div class="wrap">
+          <h2>Phương pháp đơn hình, từng lần xoay</h2>
+          <p class="note">
+            Bài toán đã rút gọn như trên slide: đổi biến x<sub>i</sub> = 8 +
+            y<sub>i</sub>, giữ 4 ràng buộc chính (thịt bò, tiền nhập hàng, tổng khách,
+            chảo xào) và 6 giới hạn trên. Kịch bản D = 110, đơn vị tiền là nghìn đồng.
+          </p>
+          <div class="stepnav">
+            <button class="btn" id="sPrev" type="button">← Bước trước</button>
+            <span id="sDots" class="dots"></span>
+            <button class="btn main" id="sNext" type="button">Bước tiếp →</button>
+          </div>
+          <div class="sx">
+            <div>
+              <p class="note swipe">Vuốt ngang để xem hết bảng.</p>
+              <div class="scroll"><table class="tb" id="tab"></table></div>
+            </div>
+            <div class="exp" id="sExp" aria-live="polite"></div>
+          </div>
+          <p class="note">
+            Cột vàng: biến vào. Hàng hồng: biến ra. Ô đỏ: phần tử xoay. Hàng Δ<sub>j</sub>
+            = z<sub>j</sub> − c<sub>j</sub>; bài toán max đạt tối ưu khi mọi Δ<sub>j</sub>
+            ≥ 0.
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3: THỬ THÁCH ============ -->
+      <section id="tab-thu-thach" class="tab band" hidden>
+        <div class="wrap">
+          <h2>Bạn có xếp được phương án lãi hơn máy không?</h2>
+          <p class="note">
+            Tự chọn số suất (số nguyên) cho 6 món trong một ngày có 110 khách. Phương án
+            phải thỏa mọi điều kiện: đủ nguyên liệu, đủ tiền nhập hàng, kịp xào trong giờ
+            trưa, mỗi món từ 8 suất đến nhu cầu tối đa.
+          </p>
+          <div class="ch">
+            <div>
+              <div id="qty"></div>
+              <div class="pre gap-top">
+                <button class="btn" type="button" id="cRand">Phương án ngẫu nhiên</button>
+                <button class="btn" type="button" id="cEven">Chia đều</button>
+                <button class="btn main" type="button" id="cAns">Xem đáp án</button>
+              </div>
+            </div>
+            <div>
+              <div class="score" id="cScore" aria-live="polite"></div>
+              <h3>Kiểm tra các điều kiện</h3>
+              <div class="scroll"><table class="chk" id="cChk"></table></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 4: KẾ HOẠCH HÔM NAY ============ -->
+      <section id="tab-ke-hoach" class="tab band" hidden>
+        <div class="wrap">
+          <h2>Kế hoạch nấu và đi chợ hôm nay</h2>
+          <p class="note">
+            Nhập giá mua ở chợ sáng nay và số khách dự kiến. Trang giải mô hình với số
+            suất nguyên (nhánh và cận), lập danh sách nguyên liệu cần mua và xuất ra file
+            Excel.
+          </p>
+          <div class="plan">
+            <form class="ctrl" id="pForm" onsubmit="return false">
+              <h3>Hôm nay</h3>
+              <div class="fg" id="pMain"></div>
+              <h3>Giá bán (đồng/suất)</h3>
+              <div class="fg" id="pSell"></div>
+              <details open>
+                <summary>Giá nguyên liệu ở chợ</summary>
+                <div class="fg" id="pBuy"></div>
+              </details>
+              <div class="pre gap-top">
+                <button class="btn" type="button" id="pReset">Về giá mặc định</button>
+              </div>
+            </form>
+            <div class="out" aria-live="polite">
+              <div class="kpis">
+                <div><span>Tổng tiền lãi dự kiến</span><b id="pZ">–</b></div>
+                <div><span>Lãi thực sau chi phí cố định</span><b id="pP">–</b></div>
+                <div><span>Tiền đi chợ</span><b id="pC">–</b></div>
+              </div>
+              <div class="pre gap-top">
+                <button class="btn main xls" type="button" id="pXls">
+                  Xem trước và xuất Excel
+                </button>
+                <button class="btn" type="button" id="pCopy">Chép kế hoạch</button>
+              </div>
+              <p class="note copied" id="pCopied"></p>
+              <h3>Số suất cần chuẩn bị</h3>
+              <div class="scroll"><table id="pPlan"></table></div>
+              <h3>Danh sách đi chợ</h3>
+              <div class="scroll"><table id="pShop"></table></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ HỘP XEM TRƯỚC FILE EXCEL ============ -->
+    <div class="xl" id="xl" hidden>
+      <div class="xl-back" data-close></div>
+      <div class="xl-card" role="dialog" aria-modal="true" aria-labelledby="xlT">
+        <div class="xl-head">
+          <div>
+            <h2 id="xlT">Xem trước file Excel</h2>
+            <p class="note" id="xlName"></p>
+          </div>
+          <button class="btn icon" type="button" data-close aria-label="Đóng">✕</button>
+        </div>
+        <div class="xl-fx">
+          <b>fx</b><span id="xlFx">Chạm vào một ô để xem công thức</span>
+        </div>
+        <div class="xl-grid" id="xlGrid"><p class="note xl-wait">Đang tạo file…</p></div>
+        <div
+          class="xl-sheets"
+          id="xlTabs"
+          role="tablist"
+          aria-label="Các trang tính"
+        ></div>
+        <div class="xl-foot">
+          <span class="note" id="xlMsg"></span>
+          <button class="btn" type="button" data-close>Đóng</button>
+          <button class="btn main" type="button" id="xlSave" disabled>
+            Tải file .xlsx
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="solver.js"></script>
+    <script src="app.js"></script>
+    <script src="export.js"></script>
+  </body>
+</html>
