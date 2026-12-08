@@ -27,7 +27,7 @@ Trang giải mô hình quy hoạch tuyến tính **ngay trong trình duyệt**, 
 
 ## 1. Cách mở trang
 
-**Cách 1 – Mở bằng link (cần mạng):** mở link trang web trên claude.ai. Trang chỉ người tạo xem được; muốn gửi cho giảng viên hoặc cả lớp thì bấm nút chia sẻ trên trang.
+**Cách 1 – Mở bằng link (cần mạng): Mở bằng link web-quan-an.vercel.app.
 
 **Cách 2 – Mở trên máy (không cần mạng):**
 
@@ -144,6 +144,25 @@ Công cụ cho chủ quán: nhập số liệu thực tế của ngày, nhận v
 
 Kết quả tính lại ngay mỗi khi sửa một ô. Tỉ lệ khách giờ trưa cố định θ = 0,65 và 1 họng xào.
 
+**Cách gõ số:** nhập theo kiểu Việt Nam hoặc gõ liền đều được.
+
+- Ô tiền và số khách: `2.600.000` hay `2600000` đều là hai triệu sáu trăm nghìn. Số khách phải là số nguyên.
+- Ô thịt bò (kg): `4,5` hay `4.5` đều là 4,5 kg.
+- Ô gõ sai (có chữ, để trống, số âm…) được tô đỏ và có dòng cảnh báo ở đầu khung nhập. Khi rời khỏi ô, giá trị tự trở về số trước khi sửa, để kết quả luôn khớp với số đang hiện trên màn hình.
+
+**Khi đổi số liệu, bài toán thay đổi như sau:**
+
+| Ô nhập | Phần thay đổi trong mô hình |
+|---|---|
+| Số khách dự kiến | Vế phải ràng buộc tổng số khách (R15) |
+| Thịt bò mua được tối đa | Vế phải ràng buộc thịt bò (R1) |
+| Tiền nhập hàng tối đa | Vế phải ràng buộc tiền nhập hàng (R12) |
+| Giá bán một món | Tiền lãi 1 suất p<sub>i</sub> của món đó (hệ số hàm mục tiêu) |
+| Giá một nguyên liệu | Chi phí 1 suất c<sub>i</sub> của các món dùng nguyên liệu đó, nên đổi cả p<sub>i</sub> và hệ số của ràng buộc tiền nhập hàng (R12) |
+| Giá gas | Chi phí 1 suất của cả 6 món (mỗi suất dùng gas) |
+
+Định lượng mỗi suất, lượng tối đa của các nguyên liệu khác, nhu cầu từng món, thời gian xào, nhân lực, chỗ ngồi và chi phí cố định **không đổi** khi sửa các ô này.
+
 ### Kết quả
 
 - Tổng tiền lãi dự kiến, lãi thực sau chi phí cố định, tiền đi chợ.
@@ -235,6 +254,7 @@ Sau khi sửa, nên chạy lại file Gurobi với cùng số liệu để đố
 Bộ giải JavaScript đã được so sánh với Gurobi (`quan_an_lp.py`) trên **92 bộ số liệu** (12 kịch bản chọn sẵn và 80 bộ ngẫu nhiên: số khách, θ, lượng bò, giá bò, tiền nhập hàng, số họng xào, giá bán):
 
 - **Tổng lãi** của bài toán liên tục và bài toán nguyên **khớp ở cả 92 bộ**.
+- Riêng tab *Kế hoạch hôm nay*, phương án số nguyên được so thêm với Gurobi trên **300 bộ số liệu ngẫu nhiên** (đổi cả 11 giá nguyên liệu, giá gas, giá bán, số khách, lượng bò, tiền nhập hàng; 251 bộ có món bán lỗ). Tổng lãi **khớp ở cả 300 bộ** (Gurobi đặt sai số tối ưu bằng 0), và phương án của web luôn thỏa mọi ràng buộc.
 - Số suất, giá trị đối ngẫu và khoảng giá khớp ở 90 bộ. 2 bộ còn lại cho cùng tổng lãi nhưng khác số suất hoặc giá trị đối ngẫu, do bài toán **có nhiều phương án tối ưu** (hai món có lãi mỗi suất bằng nhau) hoặc **suy biến** (giá trị đối ngẫu không duy nhất). Cả hai cách trả lời đều đúng về mặt toán.
 
 Chạy file Gurobi:
@@ -267,6 +287,7 @@ Trang đã được thử trên giả lập iPhone 13 và Pixel 7 (trình duyệ
 | Bấm "Xem trước và xuất Excel" báo không tải được thư viện | Thiếu `exceljs.min.js` trong thư mục |
 | Nút "Tải file .xlsx" bị mờ, có thông báo chưa được phép tải | Trang đang chạy ở nơi chưa cho phép tải file; mở link bằng trình duyệt hoặc mở `index.html` trên máy |
 | Ứng dụng Claude trên Android không lưu được file | Mở link bằng trình duyệt (Chrome) để tải |
+| Ô nhập bị tô đỏ | Số gõ chưa đúng dạng (có chữ, để trống, số âm, số khách không nguyên). Sửa lại, hoặc rời ô để trở về số trước khi sửa |
 | "Không có phương án thỏa mọi điều kiện" | Số khách, thịt bò, tiền nhập hàng hoặc thời gian xào không đủ cho 8 suất mỗi món. Tăng các giá trị đó hoặc bấm nút Cơ sở (110) |
 | Kết quả khác Gurobi khi đổi số liệu | Kiểm tra tổng lãi trước: nếu tổng lãi bằng nhau thì đó là trường hợp nhiều phương án tối ưu hoặc suy biến (mục 9) |
 | Nút "Chép kế hoạch" báo trình duyệt chặn | Bôi đen bảng kết quả rồi chép thủ công |
